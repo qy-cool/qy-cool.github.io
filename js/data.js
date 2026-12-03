@@ -320,14 +320,6 @@ window.BLOG_DATA = {
   /* 右侧与动态页的最新动态（动态全页支持附带配图预览） */
   moments: [
     {
-      date: '2026-08-03 21:18:05',
-      pinned: true,
-      text: '又是美好的一天！终于把个人博客换上了清爽的澄海蓝色调。',
-      image: '图片/7.jpg',
-      imagePos: '50% 34%',
-      galleryIdx: 6,
-    },
-    {
       date: '2026-12-03 19:30:00',
       pinned: false,
       text: '小狗也要学习',
