@@ -1126,8 +1126,12 @@
                 <p class="moment-full-text">${escapeHtml(m.text)}</p>
                 ${
                   m.image
-                    ? `<figure class="moment-photo" ${typeof m.galleryIdx === 'number' ? `data-lightbox-idx="${m.galleryIdx}"` : ''} title="点击查看大图">
-                        <img src="${escapeHtml(m.image)}" alt="动态配图" style="object-position:${m.imagePos || '50% 40%'};" />
+                    ? `<figure class="moment-photo" ${
+                        typeof m.galleryIdx === 'number'
+                          ? `data-lightbox-idx="${m.galleryIdx}"`
+                          : `data-lightbox-src="${escapeHtml(m.image)}" data-lightbox-caption="${escapeHtml(m.text || '动态配图')}"`
+                      } title="点击查看大图">
+                        <img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.text || '动态配图')}" style="object-position:${m.imagePos || '50% 40%'};" />
                       </figure>`
                     : ''
                 }
@@ -1966,13 +1970,18 @@
     el.mobileDrawerBackdrop.setAttribute('hidden', '');
   }
 
+  function openLightboxMedia(src, alt, caption) {
+    if (!src) return;
+    el.lightboxImg.src = src;
+    el.lightboxImg.alt = alt || caption || '图片预览';
+    el.lightboxCaption.textContent = caption || alt || '';
+    el.lightbox.removeAttribute('hidden');
+  }
+
   function openLightbox(idx) {
     const item = DATA.gallery[idx];
     if (!item) return;
-    el.lightboxImg.src = item.src;
-    el.lightboxImg.alt = item.title;
-    el.lightboxCaption.textContent = `${item.title} · ${item.desc}`;
-    el.lightbox.removeAttribute('hidden');
+    openLightboxMedia(item.src, item.title, `${item.title} · ${item.desc}`);
   }
 
   function closeLightbox() {
@@ -2080,10 +2089,18 @@
         return;
       }
 
-      const lightboxEl = e.target.closest('[data-lightbox-idx]');
+      const lightboxEl = e.target.closest('[data-lightbox-idx], [data-lightbox-src]');
       if (lightboxEl) {
         e.preventDefault();
-        openLightbox(Number(lightboxEl.dataset.lightboxIdx));
+        if (lightboxEl.dataset.lightboxIdx !== undefined) {
+          openLightbox(Number(lightboxEl.dataset.lightboxIdx));
+        } else if (lightboxEl.dataset.lightboxSrc) {
+          openLightboxMedia(
+            lightboxEl.dataset.lightboxSrc,
+            lightboxEl.dataset.lightboxCaption,
+            lightboxEl.dataset.lightboxCaption,
+          );
+        }
         return;
       }
 
