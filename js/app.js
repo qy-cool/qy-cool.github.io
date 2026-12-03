@@ -1243,14 +1243,12 @@
       document.querySelector('.nav-link[data-route="home"]')?.classList.add('active');
     } else if (state.route === 'post' || state.route === 'archive') {
       document.querySelector('.nav-link[data-route-group="articles"]')?.classList.add('active');
-    } else if (state.route === 'moments') {
+    } else if (state.route === 'moments' || state.route === 'friends') {
       document.querySelector('.nav-link[data-route-group="social"]')?.classList.add('active');
     } else if (state.route === 'gallery') {
       document.querySelector('.nav-link[data-route-group="mine"]')?.classList.add('active');
     } else if (state.route === 'about') {
       document.querySelector('.nav-link[data-route-group="about"]')?.classList.add('active');
-    } else if (state.route === 'friends') {
-      document.querySelector('.nav-link[data-route-group="links"]')?.classList.add('active');
     }
   }
 
