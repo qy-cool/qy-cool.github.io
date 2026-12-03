@@ -1031,8 +1031,8 @@
     document.title = `关于我 - ${DATA.site.name}`;
     el.viewContainer.innerHTML = `
       <section class="card page-card prose">
-        <figure class="page-hero-banner" data-lightbox-idx="7" title="点击预览大图">
-          <img src="图片/8.jpg" alt="暖阳与掌中小猫" style="object-position: 50% 34%;" />
+        <figure class="page-hero-banner">
+          <img src="图片/8.jpg" alt="暖阳与掌中小猫" style="object-position: 50% 34%;" draggable="false" />
           <figcaption class="page-hero-caption">
             <span class="page-hero-tag">ABOUT · 温柔续章</span>
             <span>斑驳日光与安静码字的自留地</span>
@@ -1068,8 +1068,8 @@
     document.title = `时间归档 - ${DATA.site.name}`;
     el.viewContainer.innerHTML = `
       <section class="card page-card">
-        <figure class="page-hero-banner" data-lightbox-idx="6" title="点击预览大图">
-          <img src="图片/7.jpg" alt="晴空道口与盛夏云" style="object-position: 50% 34%;" />
+        <figure class="page-hero-banner">
+          <img src="图片/7.jpg" alt="晴空道口与盛夏云" style="object-position: 50% 34%;" draggable="false" />
           <figcaption class="page-hero-caption">
             <span class="page-hero-tag">ARCHIVE · 晴空夏云</span>
             <span>把走过的灵感按时间线悉数收藏</span>
@@ -1188,8 +1188,8 @@
     document.title = `友情链接 - ${DATA.site.name}`;
     el.viewContainer.innerHTML = `
       <section class="card page-card">
-        <figure class="page-hero-banner" data-lightbox-idx="8" title="点击预览大图">
-          <img src="图片/9.jpg" alt="雾蓝飞羽与微风" style="object-position: 50% 34%;" />
+        <figure class="page-hero-banner">
+          <img src="图片/9.jpg" alt="雾蓝飞羽与微风" style="object-position: 50% 34%;" draggable="false" />
           <figcaption class="page-hero-caption">
             <span class="page-hero-tag">FRIENDS · 雾蓝飞羽</span>
             <span>海内存知己，天涯若比邻</span>
