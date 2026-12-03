@@ -1,11 +1,1123 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>yaorongke</title>
-</head>
-<body>
-    <h1>yaorongke的个人主页</h1>
-    <h1>Hello ~</h1>
-</body>
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>青云 - 蓝海之上清风起</title>
+    <meta
+      name="description"
+      content="一个清新蓝色调的静态个人博客，模仿 Firefly / Fuwari 三栏布局骨架，使用纯 HTML + CSS + JS 构建。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 39c6-8 12-10 18-5s12 3 16-6c-2 11-10 17-19 14-6-2-10 1-15-3z' fill='%23fff' opacity='0.95'/%3E%3Ccircle cx='24' cy='24' r='4.5' fill='%23fff' opacity='0.9'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="css/style.css?v=5" />
+  </head>
+  <body>
+    <!-- 固定晴空蓝渐变背景图层 -->
+    <div id="web-bg" class="web-bg" aria-hidden="true">
+      <div class="web-bg-photo is-active" id="web-bg-photo-a"></div>
+      <div class="web-bg-photo" id="web-bg-photo-b"></div>
+      <div class="web-bg-gradient"></div>
+    </div>
+
+    <!-- 蓝色花瓣 / 光斑粒子背景 -->
+    <canvas id="petal-canvas" aria-hidden="true"></canvas>
+
+    <!-- 顶部悬浮导航栏 -->
+    <header class="navbar-wrapper" id="navbar-wrapper">
+      <nav class="navbar" aria-label="主导航">
+        <div class="nav-left">
+          <button
+            class="icon-btn mobile-menu-btn"
+            id="mobile-menu-btn"
+            aria-label="打开导航菜单"
+            title="导航菜单"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+          <a href="#home" class="brand-link" data-route="home">
+            <span class="brand-logo" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+                <path
+                  d="M5 17.5C8.5 12 13 11 16.5 14C20 17 22.5 15 24 11C23 18.5 18 22.5 12.5 21C9 20 6.8 20.5 5 17.5Z"
+                  fill="currentColor"
+                />
+                <circle cx="11" cy="9.5" r="2.6" fill="currentColor" opacity="0.85" />
+                <path
+                  d="M16 7.5C18.5 7 21 8 22.5 9.5"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  opacity="0.7"
+                />
+              </svg>
+            </span>
+            <span class="brand-name">青云</span>
+          </a>
+        </div>
+
+        <ul class="nav-menu" id="nav-menu">
+          <li class="nav-item">
+            <a href="#home" class="nav-link active" data-route="home">
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+              </svg>
+              <span>主页</span>
+            </a>
+          </li>
+
+          <li class="nav-item has-dropdown">
+            <button type="button" class="nav-link dropdown-trigger" data-route-group="articles">
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+              <span>文章</span>
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="dropdown-menu">
+              <a
+                href="#post/markdown-study"
+                class="dropdown-item"
+                data-route="post"
+                data-slug="markdown-study"
+                >Markdown 学习</a
+              >
+              <a href="#archive" class="dropdown-item" data-route="archive">时间归档</a>
+              <a href="#home" class="dropdown-item" data-filter-category="前端笔记">前端笔记</a>
+              <a href="#home" class="dropdown-item" data-filter-category="博客指南">博客指南</a>
+            </div>
+          </li>
+
+          <li class="nav-item has-dropdown">
+            <button type="button" class="nav-link dropdown-trigger" data-route-group="social">
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>社交</span>
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="dropdown-menu">
+              <a href="#moments" class="dropdown-item" data-route="moments">最新动态</a>
+              <a href="#friends" class="dropdown-item" data-route="friends">友链</a>
+            </div>
+          </li>
+
+          <li class="nav-item has-dropdown">
+            <button type="button" class="nav-link dropdown-trigger" data-route-group="mine">
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>我的</span>
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="dropdown-menu">
+              <a href="#gallery" class="dropdown-item" data-route="gallery">蓝调图集</a>
+              <a href="#moments" class="dropdown-item" data-route="moments">生活碎念</a>
+            </div>
+          </li>
+
+          <li class="nav-item has-dropdown">
+            <button type="button" class="nav-link dropdown-trigger" data-route-group="about">
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <span>关于</span>
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="dropdown-menu">
+              <a href="#about" class="dropdown-item" data-route="about">关于我 / 本站</a>
+              <a href="#gallery" class="dropdown-item" data-route="gallery">壁纸画廊</a>
+            </div>
+          </li>
+
+          <li class="nav-item has-dropdown">
+            <button type="button" class="nav-link dropdown-trigger" data-route-group="links">
+              <svg
+                class="nav-ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span>链接</span>
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div class="dropdown-menu">
+              <a href="#friends" class="dropdown-item" data-route="friends">友链大厅</a>
+              <a href="#archive" class="dropdown-item" data-route="archive">文章索引</a>
+            </div>
+          </li>
+        </ul>
+
+        <div class="nav-right">
+          <div class="search-box" id="search-box">
+            <svg
+              class="search-ico"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              id="search-input"
+              placeholder="搜索"
+              autocomplete="off"
+              aria-label="搜索文章"
+            />
+            <div class="search-results" id="search-results" hidden></div>
+          </div>
+
+          <button
+            class="icon-btn"
+            id="nav-music-btn"
+            title="切换至音乐播放器"
+            aria-label="滚动至音乐播放器"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+          </button>
+
+          <button
+            class="icon-btn"
+            id="nav-play-btn"
+            title="播放 / 暂停音乐"
+            aria-label="播放或暂停音乐"
+          >
+            <svg class="play-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <svg
+              class="pause-svg"
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="currentColor"
+              hidden
+            >
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+          </button>
+
+          <div class="palette-wrapper">
+            <button
+              class="icon-btn"
+              id="palette-btn"
+              title="调整蓝色主题色相"
+              aria-label="调整蓝色主题色相"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="13.5" cy="6.5" r=".8" fill="currentColor" />
+                <circle cx="17.5" cy="10.5" r=".8" fill="currentColor" />
+                <circle cx="8.5" cy="7.5" r=".8" fill="currentColor" />
+                <circle cx="6.5" cy="12.5" r=".8" fill="currentColor" />
+                <path
+                  d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.75 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"
+                />
+              </svg>
+            </button>
+            <div class="palette-popover" id="palette-popover" hidden>
+              <div class="palette-header">
+                <span>蓝色调色盘</span>
+                <button type="button" class="palette-reset" id="palette-reset" title="恢复默认海蓝">
+                  重置
+                </button>
+              </div>
+              <div class="palette-presets">
+                <button
+                  type="button"
+                  class="hue-chip"
+                  data-hue="196"
+                  style="--chip-hue: 196"
+                  title="冰川青蓝"
+                >
+                  冰川
+                </button>
+                <button
+                  type="button"
+                  class="hue-chip active"
+                  data-hue="212"
+                  style="--chip-hue: 212"
+                  title="晴空湛蓝"
+                >
+                  晴空
+                </button>
+                <button
+                  type="button"
+                  class="hue-chip"
+                  data-hue="224"
+                  style="--chip-hue: 224"
+                  title="深海钴蓝"
+                >
+                  深海
+                </button>
+                <button
+                  type="button"
+                  class="hue-chip"
+                  data-hue="238"
+                  style="--chip-hue: 238"
+                  title="星夜靛蓝"
+                >
+                  星夜
+                </button>
+              </div>
+              <div class="palette-slider-row">
+                <input
+                  type="range"
+                  id="hue-slider"
+                  min="188"
+                  max="248"
+                  value="212"
+                  aria-label="微调蓝色色相"
+                />
+                <span class="hue-value" id="hue-value">212°</span>
+              </div>
+              <div class="palette-toggle-row">
+                <span>飘落蓝瓣特效</span>
+                <label class="switch">
+                  <input type="checkbox" id="petal-toggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button
+            class="icon-btn"
+            id="theme-toggle-btn"
+            title="切换浅色 / 深色模式"
+            aria-label="切换浅色或深色模式"
+          >
+            <svg
+              class="sun-svg"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+              />
+            </svg>
+            <svg
+              class="moon-svg"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              hidden
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- 移动端抽屉导航 -->
+    <div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop" hidden></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+      <div class="mobile-drawer-head">
+        <span class="brand-name">青云 · 导航</span>
+        <button class="icon-btn" id="mobile-drawer-close" aria-label="关闭菜单">
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="mobile-drawer-links">
+        <a href="#home" data-route="home">主页</a>
+        <a href="#post/markdown-study" data-route="post" data-slug="markdown-study"
+          >Markdown 学习</a
+        >
+        <a href="#archive" data-route="archive">时间归档</a>
+        <a href="#moments" data-route="moments">最新动态</a>
+        <a href="#gallery" data-route="gallery">蓝调图集</a>
+        <a href="#friends" data-route="friends">友情链接</a>
+        <a href="#about" data-route="about">关于我 / 本站</a>
+      </div>
+    </aside>
+
+    <!-- 全屏开屏 Hero（固定使用 图片/1.jpg，支持深入浅出视差滚动） -->
+    <section class="hero-section" id="hero-section" aria-label="博客开屏欢迎区">
+      <img
+        class="hero-bg"
+        id="hero-bg"
+        src="图片/1.jpg"
+        alt="博客开屏插画"
+        fetchpriority="high"
+        decoding="sync"
+      />
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-depth-veil" id="hero-depth-veil" aria-hidden="true"></div>
+      <div class="hero-bottom-fade" aria-hidden="true"></div>
+      <div class="hero-center" id="hero-center">
+        <h1 class="hero-title hero-enter" style="--hero-delay: 60ms">Freedom &amp; Azure!</h1>
+        <p class="hero-subtitle hero-enter" style="--hero-delay: 180ms">
+          <span id="typewriter-text">Amidst Silenced Stars, I Deep Sleep</span
+          ><span class="typewriter-cursor" aria-hidden="true"></span>
+        </p>
+        <div class="hero-quick-actions hero-enter" style="--hero-delay: 300ms">
+          <button type="button" class="hero-pill-btn" id="hero-enter-btn">进入博客</button>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="hero-scroll-down"
+        id="hero-scroll-down"
+        aria-label="向下滚动阅读博客内容"
+        title="向下探索"
+      >
+        <svg
+          viewBox="0 0 32 32"
+          width="32"
+          height="32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="7 12 16 21 25 12" />
+        </svg>
+      </button>
+    </section>
+
+    <!-- 视差过渡毛玻璃导览桥接栏（随滚动向上掀起覆盖开屏画面） -->
+    <section class="hero-bridge reveal-item" id="hero-bridge" aria-label="内容导览过渡栏">
+      <div class="hero-bridge-inner">
+        <div class="hero-bridge-copy">
+          <span class="hero-bridge-eyebrow">VISUAL PORTAL · 青云漫游</span>
+          <p class="hero-bridge-text">留白听风，点击任意画面即可步入对应的蓝海角落。</p>
+        </div>
+        <button type="button" class="hero-bridge-action" id="hero-bridge-btn">
+          <span>浏览画面</span>
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <polyline points="19 12 12 19 5 12" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 主体三栏骨架布局 -->
+    <div class="page-shell" id="main-anchor">
+      <div class="layout-grid">
+        <!-- 左侧边栏：个人名片 + 留言 + 音乐播放器 + 分类 + 标签 -->
+        <aside class="sidebar sidebar-left" aria-label="博主信息与侧边功能">
+          <!-- 个人名片卡 -->
+          <section class="card profile-card">
+            <a href="#about" class="profile-avatar-wrap" data-route="about" title="查看关于我">
+              <img src="图片/6.jpg" alt="青云博主头像" class="profile-avatar" />
+            </a>
+            <h2 class="profile-name">Qy</h2>
+            <div class="profile-divider" aria-hidden="true"></div>
+            <p class="profile-bio">Hello, I'm Qy.</p>
+            <div class="profile-socials">
+              <a
+                href="#moments"
+                class="social-btn tone-sky"
+                data-route="moments"
+                title="最新动态"
+                aria-label="最新动态"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                  <path
+                    d="M12 2C7.58 2 4 5.58 4 10c0 2.03.76 3.88 2 5.29V19a1 1 0 0 0 1.45.89L10.3 18.5c.55.12 1.12.18 1.7.18 4.42 0 8-3.58 8-8s-3.58-8-8-8zm-2.5 9a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm5 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"
+                  />
+                </svg>
+              </a>
+              <a
+                href="#about"
+                class="social-btn tone-violet"
+                data-route="about"
+                title="GitHub & 开源"
+                aria-label="开源与关于"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                  <path
+                    d="M12 2A10 10 0 0 0 8.84 21.5c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.84c.85 0 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
+                  />
+                </svg>
+              </a>
+              <a
+                href="#friends"
+                class="social-btn tone-rose"
+                data-route="friends"
+                title="联系与友链"
+                aria-label="联系与友链"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                  <path
+                    d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm8 7.2L4.8 7.5 3.7 9l8.3 5.4L20.3 9l-1.1-1.5L12 12.2z"
+                  />
+                </svg>
+              </a>
+              <a
+                href="https://space.bilibili.com/425576415"
+                id="social-bilibili-btn"
+                class="social-btn tone-amber"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="访问我的 B 站主页（新标签页打开）"
+                aria-label="访问我的 B 站主页"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7.5 4 10 6.5" />
+                  <path d="M16.5 4 14 6.5" />
+                  <rect x="3" y="6.5" width="18" height="13.5" rx="3.5" />
+                  <line x1="8.7" y1="11.7" x2="8.7" y2="14.7" stroke-width="2.3" />
+                  <line x1="15.3" y1="11.7" x2="15.3" y2="14.7" stroke-width="2.3" />
+                </svg>
+              </a>
+            </div>
+          </section>
+
+          <!-- 留言公告卡 -->
+          <section class="card widget-card">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-rose" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 21s-7-4.35-9-8.5C1.35 9.1 3.4 5.5 7 5.5c2 0 3.5 1.1 5 2.8 1.5-1.7 3-2.8 5-2.8 3.6 0 5.65 3.6 4 7-2 4.15-9 8.5-9 8.5z" />
+                </svg>
+              </span>
+              <span>留言</span>
+            </h3>
+            <p class="notice-text">可爱的你遇见了可爱的我，愿这片澄澈的蓝海能留住片刻好心情。</p>
+          </section>
+
+          <!-- 音乐播放器卡 -->
+          <section class="card widget-card music-card" id="music-widget">
+            <div class="widget-head-row">
+              <h3 class="widget-title">
+                <span class="widget-icon tone-violet" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                  </svg>
+                </span>
+                <span>音乐</span>
+              </h3>
+              <button
+                type="button"
+                class="music-import-btn"
+                id="music-import-btn"
+                title="选择本地 MP3/FLAC/WAV 音频直接播放"
+              >
+                导入音频
+              </button>
+              <input type="file" id="music-file-input" accept="audio/*" hidden />
+            </div>
+            <div class="music-top">
+              <div class="music-cover-wrap" id="music-cover-wrap">
+                <img src="图片/2.jpg" alt="专辑封面" class="music-cover" id="music-cover" />
+                <span class="music-cover-hole" aria-hidden="true"></span>
+              </div>
+              <div class="music-meta">
+                <div class="music-title-row">
+                  <span class="music-title" id="music-title">Merry Christmas, Mr. Lawrence</span>
+                  <button
+                    type="button"
+                    class="music-mini-icon"
+                    id="music-mute-btn"
+                    title="静音 / 取消静音"
+                    aria-label="静音切换"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    >
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="music-artist" id="music-artist">坂本龙一</div>
+                <div class="music-time">
+                  <span id="music-current">00:00</span> / <span id="music-duration">04:40</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="music-progress-wrap"
+              id="music-progress-wrap"
+              role="slider"
+              aria-label="播放进度"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              tabindex="0"
+            >
+              <div class="music-progress-track">
+                <div class="music-progress-fill" id="music-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="music-controls">
+              <button
+                type="button"
+                class="music-btn"
+                id="music-prev-btn"
+                title="上一曲"
+                aria-label="上一曲"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <rect x="4" y="5" width="2.6" height="14" rx="1" />
+                  <polygon points="20 5 9 12 20 19 20 5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="music-play-btn"
+                id="music-play-btn"
+                title="播放 / 暂停"
+                aria-label="播放或暂停"
+              >
+                <svg
+                  class="play-svg"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="currentColor"
+                >
+                  <polygon points="7 4 20 12 7 20 7 4" />
+                </svg>
+                <svg
+                  class="pause-svg"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="currentColor"
+                  hidden
+                >
+                  <rect x="6" y="4" width="4" height="16" rx="1.2" />
+                  <rect x="14" y="4" width="4" height="16" rx="1.2" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="music-btn"
+                id="music-next-btn"
+                title="下一曲"
+                aria-label="下一曲"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <rect x="17.4" y="5" width="2.6" height="14" rx="1" />
+                  <polygon points="4 5 15 12 4 19 4 5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="music-btn"
+                id="music-list-btn"
+                title="展开歌单"
+                aria-label="展开歌单"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <circle cx="4" cy="6" r="1" fill="currentColor" />
+                  <circle cx="4" cy="12" r="1" fill="currentColor" />
+                  <circle cx="4" cy="18" r="1" fill="currentColor" />
+                </svg>
+              </button>
+            </div>
+
+            <ul class="music-playlist" id="music-playlist" hidden></ul>
+          </section>
+
+          <!-- 分类卡片 -->
+          <section class="card widget-card">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+              </span>
+              <span>分类</span>
+            </h3>
+            <ul class="category-list" id="sidebar-categories"></ul>
+          </section>
+
+          <!-- 网站访问人数卡片 -->
+          <section class="card widget-card visitor-card">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-sky" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <span>网站访问人数</span>
+            </h3>
+            <div class="visitor-panel" id="sidebar-visitors"></div>
+          </section>
+        </aside>
+
+        <!-- 中间主内容区 -->
+        <main class="main-column" id="main-column">
+          <!-- 顶部快捷分类胶囊栏（对应参考图2顶栏） -->
+          <div class="card filter-strip" id="filter-strip" aria-label="快捷分类筛选"></div>
+
+          <!-- 动态主视图容器（文章列表 / 文章详情 / 关于我 / 归档 / 动态 / 图集 / 友链） -->
+          <div id="view-container" class="view-container"></div>
+
+          <!-- 页脚 -->
+          <footer class="card site-footer">
+            <p>© 2026 <strong>青云 · Qy</strong> · All Rights Reserved.</p>
+            <p class="footer-sub">
+              基于纯 HTML + CSS + JavaScript 静态构建 · 澄海蓝色主题 ·
+              <a href="#about" data-route="about">关于本站</a>
+            </p>
+          </footer>
+        </main>
+
+        <!-- 右侧边栏：最新动态 + 站点统计 + 站点信息 + 文章目录 -->
+        <aside class="sidebar sidebar-right" aria-label="动态、统计与文章目录">
+          <!-- 最新动态卡 -->
+          <section class="card widget-card">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-rose" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </span>
+              <span>最新动态</span>
+            </h3>
+            <div class="moments-mini-list" id="sidebar-moments"></div>
+            <a href="#moments" class="widget-more-link" data-route="moments">
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <span id="moments-more-label">更多动态 (4)</span>
+            </a>
+          </section>
+
+          <!-- 站点统计卡（对应参考图2） -->
+          <section class="card widget-card" id="stats-widget">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-sky" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="20" x2="18" y2="10" />
+                  <line x1="12" y1="20" x2="12" y2="4" />
+                  <line x1="6" y1="20" x2="6" y2="14" />
+                </svg>
+              </span>
+              <span>站点统计</span>
+            </h3>
+            <ul class="stats-list" id="sidebar-stats"></ul>
+          </section>
+
+          <!-- 站点信息卡（对应参考图1与图2） -->
+          <section class="card widget-card">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+              </span>
+              <span>站点信息</span>
+            </h3>
+            <ul class="info-list">
+              <li>
+                <span class="info-label">
+                  <span class="row-icon-badge tone-sky" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+                    </svg>
+                  </span>
+                  构建平台
+                </span>
+                <strong>Static HTML5</strong>
+              </li>
+              <li>
+                <span class="info-label">
+                  <span class="row-icon-badge tone-violet" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M8 12h8M12 8v8" />
+                    </svg>
+                  </span>
+                  博客版本
+                </span>
+                <strong>AzureFly v1.0</strong>
+              </li>
+              <li>
+                <span class="info-label">
+                  <span class="row-icon-badge tone-emerald" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M14.5 9.5a3.5 3.5 0 1 0 0 5" />
+                    </svg>
+                  </span>
+                  文章许可
+                </span>
+                <strong>CC BY-NC-SA 4.0</strong>
+              </li>
+            </ul>
+            <button
+              type="button"
+              class="build-toggle-btn"
+              id="build-toggle-btn"
+              aria-expanded="false"
+            >
+              <svg
+                class="chevron"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+              <span>展开构建信息</span>
+            </button>
+            <div class="build-extra" id="build-extra" hidden>
+              <div class="build-extra-row">
+                <span>渲染方式</span><span>纯原生 HTML + CSS + JS</span>
+              </div>
+              <div class="build-extra-row"><span>色彩系统</span><span>HSL 蓝色动态变量</span></div>
+              <div class="build-extra-row"><span>离线运行</span><span>支持双击直接打开</span></div>
+            </div>
+          </section>
+
+          <!-- 文章目录卡（对应参考图1，吸顶跟随） -->
+          <section class="card widget-card toc-card" id="toc-card">
+            <h3 class="widget-title">
+              <span class="widget-icon tone-violet" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                </svg>
+              </span>
+              <span id="toc-widget-title">文章目录</span>
+            </h3>
+            <nav class="toc-list" id="toc-list" aria-label="文章目录"></nav>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 主页专属全宽底层封栏（极简纯色实线隔离，其他页面不显示） -->
+    <footer class="home-closing-bar" id="home-closing-bar" aria-label="主页底层封栏">
+      <div class="closing-bar-inner">
+        <div class="closing-brand">
+          <strong>青云 · Qy</strong>
+          <span class="closing-sep" aria-hidden="true">·</span>
+          <span>蓝海之上清风起</span>
+        </div>
+        <div class="closing-meta">
+          <span>© 2026 青云 · CC BY-NC-SA 4.0</span>
+          <span class="closing-sep" aria-hidden="true">·</span>
+          <a href="#about" data-route="about">关于本站</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 右下角悬浮快捷按钮（对应参考图1、2） -->
+    <div class="floating-dock" aria-label="快捷返回按钮">
+      <button
+        type="button"
+        class="dock-btn"
+        id="dock-home-btn"
+        title="返回主页"
+        aria-label="返回主页"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="dock-btn"
+        id="dock-top-btn"
+        title="回到顶部"
+        aria-label="回到顶部"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polyline points="18 15 12 9 6 15" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 图集灯箱弹窗 -->
+    <div
+      class="lightbox"
+      id="lightbox"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="图片预览"
+    >
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="关闭预览">
+        ×
+      </button>
+      <figure class="lightbox-figure">
+        <img src="" alt="" id="lightbox-img" />
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+    </div>
+
+    <!-- 轻提示 Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/data.js?v=7"></script>
+    <script src="js/app.js?v=5"></script>
+  </body>
 </html>
