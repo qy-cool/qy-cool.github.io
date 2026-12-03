@@ -29,11 +29,16 @@
     currentBgImage: '',
     bgResetTimer: null,
     visitorStats: {
-      totalVisitors: 1,
-      totalViews: 1,
-      todayViews: 1,
-      sessionViews: 1,
+      totalVisitors: 0,
+      totalViews: 0,
+      todayViews: 0,
+      sessionViews: 0,
+      ready: false,
+      mode: 'local',
     },
+    visitorIpKey: '',
+    visitorIpReady: false,
+    pendingRouteKeys: [],
     prefersReducedMotion:
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   };
@@ -166,6 +171,12 @@
   /* ========================================================================
      1. 统计、分类、访问人数与侧边栏数据渲染
      ======================================================================== */
+  const VISITOR_LS_KEY = 'qingyun-visitor-stats-v2';
+  const VISITOR_SS_KEY = 'qingyun-visitor-session-v2';
+  const VISITOR_DEVICE_KEY = 'qingyun-visitor-device-v2';
+  const VISITOR_LEGACY_LS_KEY = 'qingyun-visitor-stats-v1';
+  const VISITOR_LEGACY_SS_KEY = 'qingyun-visitor-session-v1';
+
   function getTodayKey() {
     const d = new Date();
     const y = d.getFullYear();
@@ -174,123 +185,393 @@
     return `${y}-${m}-${day}`;
   }
 
-  function initVisitorStats() {
-    const baseVisitors = Math.max(0, Number(DATA.site?.visitorStats?.baseVisitors) || 0);
-    const baseViews = Math.max(0, Number(DATA.site?.visitorStats?.baseViews) || 0);
-    const today = getTodayKey();
-    const lsKey = 'qingyun-visitor-stats-v1';
-    const ssKey = 'qingyun-visitor-session-v1';
+  function getCanonicalRouteKey() {
+    if (state.route === 'post' && state.slug) return `post:${state.slug}`;
+    return state.route || 'home';
+  }
 
-    let stored = { uv: 0, pv: 0, todayDate: today, todayPv: 0 };
-    let session = { countedUv: false, views: 0 };
-
-    try {
-      const rawLs = localStorage.getItem(lsKey);
-      if (rawLs) stored = { ...stored, ...JSON.parse(rawLs) };
-      const rawSs = sessionStorage.getItem(ssKey);
-      if (rawSs) session = { ...session, ...JSON.parse(rawSs) };
-    } catch (_) {}
-
-    if (stored.todayDate !== today) {
-      stored.todayDate = today;
-      stored.todayPv = 0;
+  function hashVisitorKey(input) {
+    const str = String(input || '');
+    let h1 = 0xdeadbeef ^ str.length;
+    let h2 = 0x41c6ce57 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
     }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  }
 
-    if (!session.countedUv) {
-      stored.uv = (Number(stored.uv) || 0) + 1;
-      session.countedUv = true;
-    }
-    stored.pv = (Number(stored.pv) || 0) + 1;
-    stored.todayPv = (Number(stored.todayPv) || 0) + 1;
-    session.views = (Number(session.views) || 0) + 1;
+  function isValidIp(value) {
+    if (typeof value !== 'string') return false;
+    const ip = value.trim();
+    if (!ip || ip.length > 64) return false;
+    const ipv4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+    const ipv6 = /^[0-9a-fA-F:]+$/;
+    return ipv4.test(ip) || (ip.includes(':') && ipv6.test(ip));
+  }
 
-    try {
-      localStorage.setItem(lsKey, JSON.stringify(stored));
-      sessionStorage.setItem(ssKey, JSON.stringify(session));
-    } catch (_) {}
-
-    state.visitorStats = {
-      totalVisitors: baseVisitors + stored.uv,
-      totalViews: baseViews + stored.pv,
-      todayViews: stored.todayPv,
-      sessionViews: session.views,
+  function getVisitorConfig() {
+    const cfg = DATA.site?.visitorStats || {};
+    return {
+      baseVisitors: Math.max(0, Number(cfg.baseVisitors) || 0),
+      baseViews: Math.max(0, Number(cfg.baseViews) || 0),
+      dedupeMode: cfg.dedupeMode === 'ip-site' ? 'ip-site' : 'ip-page',
+      apiUrl: typeof cfg.apiUrl === 'string' ? cfg.apiUrl.trim() : '',
+      ipEndpoints:
+        Array.isArray(cfg.ipEndpoints) && cfg.ipEndpoints.length
+          ? cfg.ipEndpoints
+          : [
+              'https://api.ip.sb/jsonip',
+              'https://api64.ipify.org?format=json',
+              'https://ipwho.is/',
+              'https://api.ipify.org?format=json',
+            ],
     };
   }
 
-  function recordRouteView() {
-    const baseVisitors = Math.max(0, Number(DATA.site?.visitorStats?.baseVisitors) || 0);
-    const baseViews = Math.max(0, Number(DATA.site?.visitorStats?.baseViews) || 0);
+  function loadLocalVisitorStore() {
     const today = getTodayKey();
-    const lsKey = 'qingyun-visitor-stats-v1';
-    const ssKey = 'qingyun-visitor-session-v1';
-
-    let stored = {
-      uv: Math.max(1, state.visitorStats.totalVisitors - baseVisitors),
-      pv: Math.max(1, state.visitorStats.totalViews - baseViews),
+    const fallback = {
+      uv: 0,
+      pv: 0,
       todayDate: today,
-      todayPv: state.visitorStats.todayViews,
+      todayPv: 0,
+      lastIpKey: '',
+      visitedIps: {},
+      viewedKeys: {},
+      todayViewedKeys: {},
     };
-    let session = { countedUv: true, views: state.visitorStats.sessionViews };
 
     try {
-      const rawLs = localStorage.getItem(lsKey);
-      if (rawLs) stored = { ...stored, ...JSON.parse(rawLs) };
-      const rawSs = sessionStorage.getItem(ssKey);
-      if (rawSs) session = { ...session, ...JSON.parse(rawSs) };
+      const raw = localStorage.getItem(VISITOR_LS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...fallback,
+          ...parsed,
+          visitedIps:
+            parsed && typeof parsed.visitedIps === 'object' && parsed.visitedIps
+              ? parsed.visitedIps
+              : {},
+          viewedKeys:
+            parsed && typeof parsed.viewedKeys === 'object' && parsed.viewedKeys
+              ? parsed.viewedKeys
+              : {},
+          todayViewedKeys:
+            parsed && typeof parsed.todayViewedKeys === 'object' && parsed.todayViewedKeys
+              ? parsed.todayViewedKeys
+              : {},
+        };
+        if (merged.todayDate !== today) {
+          merged.todayDate = today;
+          merged.todayPv = 0;
+          merged.todayViewedKeys = {};
+        }
+        return merged;
+      }
     } catch (_) {}
 
-    if (stored.todayDate !== today) {
-      stored.todayDate = today;
-      stored.todayPv = 0;
+    return fallback;
+  }
+
+  function loadSessionPages() {
+    try {
+      const raw = sessionStorage.getItem(VISITOR_SS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.pages)) return parsed.pages;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function recordSessionPage(routeKey) {
+    const pages = loadSessionPages();
+    if (routeKey && !pages.includes(routeKey)) {
+      pages.push(routeKey);
+      try {
+        sessionStorage.setItem(VISITOR_SS_KEY, JSON.stringify({ pages }));
+      } catch (_) {}
+    }
+    return pages.length;
+  }
+
+  function getFallbackDeviceKey(store) {
+    if (store && store.lastIpKey) return store.lastIpKey;
+    try {
+      const saved = localStorage.getItem(VISITOR_DEVICE_KEY);
+      if (saved) return saved;
+      const seed = [
+        navigator.userAgent || '',
+        navigator.language || '',
+        `${window.screen?.width || 0}x${window.screen?.height || 0}`,
+        Intl.DateTimeFormat?.().resolvedOptions?.().timeZone || '',
+      ].join('|');
+      const created = `dev_${hashVisitorKey(seed)}`;
+      localStorage.setItem(VISITOR_DEVICE_KEY, created);
+      return created;
+    } catch (_) {
+      return 'dev_local';
+    }
+  }
+
+  function fetchPublicIp(endpoints, timeoutMs = 3200) {
+    if (typeof fetch !== 'function' || navigator.onLine === false) {
+      return Promise.resolve(null);
     }
 
-    stored.pv = (Number(stored.pv) || 0) + 1;
-    stored.todayPv = (Number(stored.todayPv) || 0) + 1;
-    session.views = (Number(session.views) || 0) + 1;
+    return new Promise((resolve) => {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      let settled = false;
+      let remaining = endpoints.length;
 
+      const finish = (ip) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (controller) {
+          try {
+            controller.abort();
+          } catch (_) {}
+        }
+        resolve(ip);
+      };
+
+      if (!remaining) {
+        finish(null);
+        return;
+      }
+
+      const timer = setTimeout(() => finish(null), timeoutMs);
+
+      endpoints.forEach((url) => {
+        fetch(url, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-store',
+          signal: controller ? controller.signal : undefined,
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error('HTTP error');
+            return res.json();
+          })
+          .then((data) => {
+            const candidate = data && (data.ip || data.query || data.address);
+            if (isValidIp(candidate)) {
+              finish(candidate.trim());
+            } else {
+              throw new Error('Invalid IP payload');
+            }
+          })
+          .catch(() => {
+            remaining -= 1;
+            if (remaining <= 0) finish(null);
+          });
+      });
+    });
+  }
+
+  function hydrateVisitorStatsFromCache() {
     try {
-      localStorage.setItem(lsKey, JSON.stringify(stored));
-      sessionStorage.setItem(ssKey, JSON.stringify(session));
+      localStorage.removeItem(VISITOR_LEGACY_LS_KEY);
+      sessionStorage.removeItem(VISITOR_LEGACY_SS_KEY);
     } catch (_) {}
 
+    const cfg = getVisitorConfig();
+    const store = loadLocalVisitorStore();
+    const pages = loadSessionPages();
+
     state.visitorStats = {
-      totalVisitors: baseVisitors + stored.uv,
-      totalViews: baseViews + stored.pv,
-      todayViews: stored.todayPv,
-      sessionViews: session.views,
+      totalVisitors: cfg.baseVisitors + (Number(store.uv) || 0),
+      totalViews: cfg.baseViews + (Number(store.pv) || 0),
+      todayViews: Number(store.todayPv) || 0,
+      sessionViews: pages.length,
+      ready: Number(store.uv) > 0 || Number(store.pv) > 0,
+      mode: cfg.apiUrl ? 'remote' : 'local',
     };
+  }
+
+  function applyLocalIpDeduplicatedVisit(ipKey, routeKey) {
+    const cfg = getVisitorConfig();
+    const today = getTodayKey();
+    const store = loadLocalVisitorStore();
+    const effectiveKey = ipKey || getFallbackDeviceKey(store);
+
+    if (effectiveKey.startsWith('ip_')) {
+      store.lastIpKey = effectiveKey;
+    }
+
+    let changed = false;
+
+    /* 1. 累计访客人数（UV）：严格按 IP 去重，同 IP 刷新或重复打开页面不增加 */
+    if (!store.visitedIps[effectiveKey]) {
+      store.visitedIps[effectiveKey] = today;
+      store.uv = (Number(store.uv) || 0) + 1;
+      changed = true;
+    }
+
+    /* 2. 累计浏览（PV）：按 IP + 页面（或 ip-site 模式下按 IP 全站）去重，刷新与重复进入不增加 */
+    const viewKey = cfg.dedupeMode === 'ip-site' ? effectiveKey : `${effectiveKey}|${routeKey}`;
+    if (!store.viewedKeys[viewKey]) {
+      store.viewedKeys[viewKey] = today;
+      store.pv = (Number(store.pv) || 0) + 1;
+      changed = true;
+    }
+
+    /* 3. 今日访问：当日按同样规则去重 */
+    if (!store.todayViewedKeys[viewKey]) {
+      store.todayViewedKeys[viewKey] = 1;
+      store.todayPv = (Number(store.todayPv) || 0) + 1;
+      changed = true;
+    }
+
+    /* 4. 本次会话已浏览页数：按不同页面去重，刷新当前页不增加 */
+    const sessionViews = recordSessionPage(routeKey);
+
+    if (changed || effectiveKey.startsWith('ip_')) {
+      try {
+        localStorage.setItem(VISITOR_LS_KEY, JSON.stringify(store));
+      } catch (_) {}
+    }
+
+    state.visitorStats = {
+      totalVisitors: cfg.baseVisitors + (Number(store.uv) || 0),
+      totalViews: cfg.baseViews + (Number(store.pv) || 0),
+      todayViews: Number(store.todayPv) || 0,
+      sessionViews,
+      ready: true,
+      mode: 'local',
+    };
+    renderVisitorWidget();
+  }
+
+  async function reportVisitToRemoteApi(apiUrl, routeKey) {
+    const cfg = getVisitorConfig();
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          page: routeKey,
+          dedupeMode: cfg.dedupeMode,
+          date: getTodayKey(),
+        }),
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const remoteUv = Number(data.totalVisitors ?? data.uv);
+      const remotePv = Number(data.totalViews ?? data.pv);
+      const remoteToday = Number(data.todayViews ?? data.todayPv ?? 0);
+      if (!Number.isFinite(remoteUv) || !Number.isFinite(remotePv)) {
+        throw new Error('Invalid stats response');
+      }
+      const sessionViews = recordSessionPage(routeKey);
+      state.visitorStats = {
+        totalVisitors: cfg.baseVisitors + Math.max(0, remoteUv),
+        totalViews: cfg.baseViews + Math.max(0, remotePv),
+        todayViews: Math.max(0, remoteToday),
+        sessionViews,
+        ready: true,
+        mode: 'remote',
+      };
+      renderVisitorWidget();
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function flushPendingLocalVisits() {
+    const queue = state.pendingRouteKeys.splice(0, state.pendingRouteKeys.length);
+    queue.forEach((rk) => applyLocalIpDeduplicatedVisit(state.visitorIpKey, rk));
+  }
+
+  async function initVisitorStats(initialRouteKey) {
+    const cfg = getVisitorConfig();
+    const routeKey = initialRouteKey || getCanonicalRouteKey();
+    recordSessionPage(routeKey);
+
+    if (cfg.apiUrl) {
+      const ok = await reportVisitToRemoteApi(cfg.apiUrl, routeKey);
+      if (ok) {
+        state.visitorIpReady = true;
+        return;
+      }
+    }
+
+    state.pendingRouteKeys.push(routeKey);
+    const ip = await fetchPublicIp(cfg.ipEndpoints);
+    const store = loadLocalVisitorStore();
+    state.visitorIpKey = ip ? `ip_${hashVisitorKey(ip)}` : getFallbackDeviceKey(store);
+    state.visitorIpReady = true;
+    flushPendingLocalVisits();
+  }
+
+  function recordRouteView(routeKey) {
+    const targetKey = routeKey || getCanonicalRouteKey();
+    const cfg = getVisitorConfig();
+    recordSessionPage(targetKey);
+
+    if (cfg.apiUrl) {
+      reportVisitToRemoteApi(cfg.apiUrl, targetKey).then((ok) => {
+        if (!ok) {
+          if (state.visitorIpReady) {
+            applyLocalIpDeduplicatedVisit(state.visitorIpKey, targetKey);
+          } else {
+            state.pendingRouteKeys.push(targetKey);
+          }
+        }
+      });
+      return;
+    }
+
+    if (state.visitorIpReady) {
+      applyLocalIpDeduplicatedVisit(state.visitorIpKey, targetKey);
+    } else if (!state.pendingRouteKeys.includes(targetKey)) {
+      state.pendingRouteKeys.push(targetKey);
+    }
   }
 
   function renderVisitorWidget() {
     if (!el.sidebarVisitors) return;
-    const { totalVisitors, totalViews, todayViews, sessionViews } = state.visitorStats;
+    const { totalVisitors, totalViews, todayViews, sessionViews, ready } = state.visitorStats;
+    const showPlaceholder = !ready && totalVisitors === 0 && totalViews === 0;
+    const fmt = (n) => (showPlaceholder ? '—' : n.toLocaleString('zh-CN'));
     el.sidebarVisitors.innerHTML = `
       <div class="visitor-hero-box">
         <div class="visitor-hero-head">
           <span class="visitor-hero-label">累计访客人数</span>
-          <span class="visitor-live-pill">
+          <span class="visitor-live-pill" title="已启用同 IP 去重，重复访问或刷新不重复计数">
             <span class="visitor-live-dot" aria-hidden="true"></span>
-            <span>实时统计</span>
+            <span>IP 去重</span>
           </span>
         </div>
         <div class="visitor-hero-num">
-          <strong>${totalVisitors.toLocaleString('zh-CN')}</strong>
+          <strong>${fmt(totalVisitors)}</strong>
           <span>人</span>
         </div>
       </div>
       <div class="visitor-sub-grid">
         <div class="visitor-sub-tile">
           <span class="visitor-sub-label">累计浏览</span>
-          <strong class="visitor-sub-value">${totalViews.toLocaleString('zh-CN')}</strong>
+          <strong class="visitor-sub-value">${fmt(totalViews)}</strong>
         </div>
         <div class="visitor-sub-tile tone-emerald">
           <span class="visitor-sub-label">今日访问</span>
-          <strong class="visitor-sub-value">${todayViews.toLocaleString('zh-CN')}</strong>
+          <strong class="visitor-sub-value">${fmt(todayViews)}</strong>
         </div>
       </div>
       <div class="visitor-foot">
         <span>本次会话已浏览</span>
-        <strong>${sessionViews} 页</strong>
+        <strong>${Math.max(1, sessionViews)} 页</strong>
       </div>
     `;
   }
@@ -974,7 +1255,7 @@
   }
 
   function navigate(route, opts = {}) {
-    const prevKey = `${state.route}:${state.slug || ''}:${state.filterCategory || ''}:${state.filterTag || ''}`;
+    const prevRouteKey = getCanonicalRouteKey();
     state.route = route;
     state.slug = opts.slug || null;
     if (route === 'home') {
@@ -992,9 +1273,9 @@
       state.filterTag = null;
     }
 
-    const nextKey = `${state.route}:${state.slug || ''}:${state.filterCategory || ''}:${state.filterTag || ''}`;
-    if (!opts.isInitial && nextKey !== prevKey) {
-      recordRouteView();
+    const nextRouteKey = getCanonicalRouteKey();
+    if (!opts.isInitial && nextRouteKey !== prevRouteKey) {
+      recordRouteView(nextRouteKey);
     }
 
     const isFilteredHome = route === 'home' && Boolean(state.filterCategory || state.filterTag);
@@ -1910,7 +2191,7 @@
         }
       });
     }
-    initVisitorStats();
+    hydrateVisitorStatsFromCache();
     initSearch();
     initMusicPlayer();
     initTypewriter();
@@ -1918,6 +2199,7 @@
     initScrollReveal();
     bindEvents();
     handleHashRoute(false, true);
+    initVisitorStats(getCanonicalRouteKey());
     updateScrollEffects();
   }
 

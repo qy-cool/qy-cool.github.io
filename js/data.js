@@ -7,10 +7,23 @@ window.BLOG_DATA = {
     defaultBackdrop: '图片/2.jpg',
     /* B 站个人主页链接 */
     bilibiliUrl: 'https://space.bilibili.com/425576415',
-    /* 网站访问人数初始基数（可按需修改，真实访问会自动在此基础上累加） */
+    /* 网站访问人数配置：
+       - baseVisitors / baseViews：初始基数（真实去重统计将在此基础上累加）
+       - dedupeMode：'ip-page'（同 IP 仅计 1 位访客，同 IP 刷新或重复访问同一页面不重复增加浏览）
+                     或 'ip-site'（同 IP 全站仅计 1 次访客和 1 次浏览）
+       - apiUrl：可选，填写后端/Cloudflare Worker 统计接口 URL 可开启跨设备全站统一 IP 去重统计
+       - ipEndpoints：客户端获取公网 IP 的接口列表（并发竞速，自动回退） */
     visitorStats: {
       baseVisitors: 0,
       baseViews: 0,
+      dedupeMode: 'ip-page',
+      apiUrl: '',
+      ipEndpoints: [
+        'https://api.ip.sb/jsonip',
+        'https://api64.ipify.org?format=json',
+        'https://ipwho.is/',
+        'https://api.ipify.org?format=json',
+      ],
     },
     heroPhrases: [
       'Amidst Silenced Stars, I Deep Sleep',
