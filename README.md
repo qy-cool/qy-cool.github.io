@@ -4,7 +4,7 @@
 
 一个清新澄海蓝色调的静态个人博客，借鉴 **Firefly / Fuwari** 经典三栏卡片布局骨架，采用 **纯原生 HTML5 + CSS3 + JavaScript** 构建，零框架、零构建工具链、开箱即用，托管于 GitHub Pages。
 
-🌐 **在线访问**：[https://qy-cool.github.io/](https://qy-cool.github.io/)
+🌐 **在线访问**：[https://qycool.top/](https://qycool.top/)（原 `https://qy-cool.github.io/` 将自动跳转）
 
 ---
 
