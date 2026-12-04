@@ -64,7 +64,7 @@ window.BLOG_DATA = {
       image: '图片/5.jpg',
       position: '50% 58%',
       badge: 'MOMENTS · 最新动态',
-      title: '云海幕墙 · 生活碎念',
+      title: '云海幕墙 · 最新动态',
       actionLabel: '查看动态',
       route: 'moments',
       tone: 'amber',
